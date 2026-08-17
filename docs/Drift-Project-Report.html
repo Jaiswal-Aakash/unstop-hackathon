@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Drift — Project Report</title>
+    <style>
+      :root {
+        --ink: #121318;
+        --paper: #f6f1ea;
+        --accent: #6b3a2a;
+        --rule: #d9cfc4;
+        --muted: #5c574e;
+      }
+      @page {
+        size: A4;
+        margin: 18mm 18mm 20mm;
+      }
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        background: #fff;
+        color: var(--ink);
+        font: 11pt/1.5 "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+      }
+      h1, h2, h3 {
+        font-family: "Palatino Linotype", Palatino, Georgia, serif;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+      h1 { font-size: 28pt; line-height: 1.05; margin: 0 0 8px; }
+      h2 {
+        font-size: 14pt;
+        margin: 26px 0 10px;
+        padding-bottom: 4px;
+        border-bottom: 1px solid var(--rule);
+      }
+      h3 { font-size: 12pt; margin: 16px 0 6px; }
+      .lede { font-size: 13pt; max-width: 155mm; }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 10pt;
+        margin: 8px 0 16px;
+      }
+      th, td {
+        border: 1px solid var(--rule);
+        padding: 6px 8px;
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        background: #f3ead7;
+        font-family: system-ui, sans-serif;
+        font-size: 8.5pt;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+      .cover {
+        page-break-after: always;
+        min-height: 240mm;
+        padding-top: 28mm;
+        border-top: 8px solid var(--ink);
+      }
+      ul, ol { padding-left: 18px; }
+      .foot {
+        margin-top: 24px;
+        font-family: system-ui, sans-serif;
+        font-size: 8.5pt;
+        color: var(--muted);
+      }
+      code { font-family: ui-monospace, Menlo, monospace; font-size: 9.5pt; }
+    </style>
+  </head>
+  <body>
+    <section class="cover">
+      <h1>Drift<br />Mood → Motion</h1>
+      <p class="lede">
+        Drift is an AI-driven generative frontend: a one-line feeling becomes a live colour field,
+        motion system, poem, and ambient sound — painted by canvas and Web Audio, not by an image model.
+      </p>
+      <table style="margin-top: 28px; max-width: 150mm;">
+        <tr><th>Product</th><td>Drift — Mood to Motion</td></tr>
+        <tr><th>Primary AI</th><td>Google Gemini 2.5 Flash (text JSON) + on-device fallback</td></tr>
+        <tr><th>Stack</th><td>React 19, TypeScript, Vite, Tailwind CSS, Framer Motion, Canvas 2D, Web Audio API</td></tr>
+      </table>
+    </section>
+
+    <h2>1. Motivation</h2>
+    <p>
+      AI should drive the <em>interface itself</em> — colour, motion, density, sound — the way a
+      film’s colourist sets a mood. A sentence such as “the feeling before an exam” should become
+      a room you can sit in for ten seconds, not a paragraph of advice. That is a frontend problem.
+      Gemini never draws pixels; it returns parameters. The browser does the rest.
+    </p>
+
+    <h2>2. Problem statement</h2>
+    <p>
+      Mood is easy to type and hard to show. Image generators are slow, costly, and fail in a live
+      demo. Chat UIs hide the frontend. Campus creators (fest landings, study sessions, short films)
+      still pick a stock gradient and hope.
+    </p>
+    <ul>
+      <li><strong>P1 — Text-only AI:</strong> the LLM answers in words; the screen stays generic.</li>
+      <li><strong>P2 — Image-API demos:</strong> 5–15 second waits, quotas of zero, broken projectors.</li>
+      <li><strong>P3 — No fallback:</strong> if the key fails, the product is a blank box.</li>
+      <li><strong>P4 — Sound as an afterthought:</strong> looping MP3s instead of parameters that match the scene.</li>
+    </ul>
+
+    <h2>3. Solution approach</h2>
+    <p>
+      Drift is a single full-viewport experience. The user types a feeling (or taps a starter such
+      as “rainy Tokyo night”). The app requests a typed scene spec, then morphs the live canvas and
+      a procedural drone toward that spec.
+    </p>
+    <table>
+      <tr><th>Step</th><th>User / system</th><th>What happens</th></tr>
+      <tr>
+        <td>Prompt</td>
+        <td>One sentence</td>
+        <td>Chips + free text in <code>PromptDock</code></td>
+      </tr>
+      <tr>
+        <td>AI (or local)</td>
+        <td><code>generateScene()</code></td>
+        <td>JSON: title, poem, mood, palette, speed, density, energy, shape, audio</td>
+      </tr>
+      <tr>
+        <td>Visual</td>
+        <td>Canvas 2D runtime</td>
+        <td>Waves, rain, particles, blobs, mist, constellation, or a tense grid — interpolated, 60fps</td>
+      </tr>
+      <tr>
+        <td>Sound</td>
+        <td>Web Audio API</td>
+        <td>Oscillators + filtered noise; pitch and texture follow the spec</td>
+      </tr>
+      <tr>
+        <td>Copy</td>
+        <td>Overlay type</td>
+        <td>Poetic title and two-line verse, motion-faded in</td>
+      </tr>
+    </table>
+    <p>
+      Architecture in one line:
+      UI → <code>gemini.ts</code> (else <code>localScene.ts</code>) → <code>SceneSpec</code> →
+      <code>engine/draw.ts</code> + <code>audio.ts</code>.
+    </p>
+
+    <h2>4. AI tools used</h2>
+    <ul>
+      <li><strong>Google Gemini 2.5 Flash</strong> (fallback: Gemini 2.0 Flash, then <code>gemini-flash-latest</code>) via the native Generative Language API. Text-only <code>generateContent</code> with JSON mime type. Not used for image generation.</li>
+      <li><strong>On-device composer</strong> (<code>localScene.ts</code>): a deterministic hash of the prompt plus keyword cues (rain, exam, monsoon…) so the demo always transforms if the network fails.</li>
+    </ul>
+
+    <h2>5. AI integration details</h2>
+    <h3>5.1 Structured generation (the actual AI job)</h3>
+    <p>
+      A system instruction forces a single JSON object. Fields are clamped and validated
+      (<code>particleShape</code> must map to a renderer; <code>audio.texture</code> maps to
+      drone / rain / pulse / wind). The model is treated as a <em>parameter designer</em>, not a chatbot.
+    </p>
+    <h3>5.2 Client call, no backend</h3>
+    <p>
+      The SPA calls <code>https://generativelanguage.googleapis.com</code> with header
+      <code>x-goog-api-key</code> only (required for modern <code>AQ.</code> keys). The key is
+      read from <code>VITE_GEMINI_KEY</code> or optional <code>localStorage</code>. It is never
+      committed to git.
+    </p>
+    <h3>5.3 What is not marketed as AI</h3>
+    <p>
+      Framer Motion, CSS grain, and Canvas interpolation are ordinary frontend craft. Honesty is
+      part of technical strength: if Gemini is unreachable the badge reads “local sketch”.
+    </p>
+
+    <h2>6. Technical design</h2>
+    <table>
+      <tr><th>Path</th><th>Role</th></tr>
+      <tr><td><code>src/App.tsx</code></td><td>Orchestrates prompt → spec → canvas + audio</td></tr>
+      <tr><td><code>src/lib/types.ts</code></td><td>Shared <code>SceneSpec</code> contract</td></tr>
+      <tr><td><code>src/lib/gemini.ts</code></td><td>Native Gemini JSON + sanitiser</td></tr>
+      <tr><td><code>src/lib/localScene.ts</code></td><td>Always-on fallback composer</td></tr>
+      <tr><td><code>src/engine/draw.ts</code></td><td>Seven visual languages + palette lerp</td></tr>
+      <tr><td><code>src/lib/audio.ts</code></td><td>Procedural ambient (no MP3)</td></tr>
+      <tr><td><code>src/components/</code></td><td>Prompt dock, verse overlay</td></tr>
+    </table>
+    <p>
+      TypeScript is strict (<code>noUnusedLocals</code>). Production build:
+      <code>npm run build</code>. Deployable as a static Vite app on Vercel.
+    </p>
+
+    <h2>7. Design goals</h2>
+    <table>
+      <tr><th>Goal</th><th>How Drift meets it</th></tr>
+      <tr>
+        <td>AI in the frontend</td>
+        <td>Gemini changes colour, motion, type, and sound — not a chat transcript.</td>
+      </tr>
+      <tr>
+        <td>Fast visuals</td>
+        <td>Canvas interpolates parameters instantly instead of waiting on an image API.</td>
+      </tr>
+      <tr>
+        <td>Reliable demo</td>
+        <td>Typed JSON, seven renderers, Web Audio, and an on-device fallback if Gemini is down.</td>
+      </tr>
+      <tr>
+        <td>Useful atmosphere</td>
+        <td>Ten-second weather for study, fest pages, or a film mood-board.</td>
+      </tr>
+    </table>
+
+    <h2>8. Libraries, APIs, and acknowledgments</h2>
+    <p>Third-party tools used:</p>
+    <ul>
+      <li>React 19 + React DOM — UI runtime (MIT).</li>
+      <li>Vite 8 — toolchain (MIT).</li>
+      <li>TypeScript — types (Apache-2.0).</li>
+      <li>Tailwind CSS v4 + <code>@tailwindcss/vite</code> — styling (MIT).</li>
+      <li>Framer Motion — overlay motion (MIT).</li>
+      <li>Lucide React — mute / send icons (ISC).</li>
+      <li>Google Gemini API — Generative Language API terms.</li>
+      <li>Web Audio API and Canvas 2D — browser standards.</li>
+      <li>Google Fonts: Fraunces, Outfit — SIL OFL.</li>
+    </ul>
+
+    <h2>9. Limitations</h2>
+    <ul>
+      <li>A Vite-prefixed key is visible in the client bundle. Production would proxy the key on a server.</li>
+      <li>The local fallback is compositional, not a language model, and is labelled in the UI.</li>
+      <li>Browsers require a user gesture before audio starts (Drift unlocks on first generate).</li>
+    </ul>
+
+    <h2>10. Future scope</h2>
+    <ol>
+      <li>Export a CSS/JSON “mood kit” for another site’s hero.</li>
+      <li>WebGL shaders for heavier particle fields when the device allows.</li>
+      <li>Shareable URLs that encode the spec so a fest poster can open the same weather.</li>
+      <li>Mic input: speak the feeling; still output parameters, not speech-to-text essays.</li>
+      <li>On-device small models so classrooms can run Drift offline.</li>
+    </ol>
+
+    <h2>11. How to try it</h2>
+    <ol>
+      <li>Open the live site. The idle scene should already be moving.</li>
+      <li>Tap <strong>rainy Tokyo night</strong>, then <strong>the feeling before an exam</strong>. Palette, motion language, and verse must change.</li>
+      <li>Confirm mute works. Optional: type a personal sentence.</li>
+      <li>If Gemini is unset, the scene still transforms (local sketch).</li>
+    </ol>
+    <p class="foot">Drift</p>
+  </body>
+</html>
